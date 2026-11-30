@@ -34,6 +34,7 @@ fun ChessBoardGame() {
             message=when {
                 result.mate -> "Мат! Победа "+if(result.position.activeColor=='w')"чёрных." else "белых."
                 result.stalemate -> "Пат. Ничья."
+                result.drawReason!=null -> "Ничья: "+result.drawReason
                 result.check -> "Шах! Ход "+next+"."
                 else -> "Ход "+next+"."
             }
@@ -79,6 +80,11 @@ fun ChessBoardGame() {
                         Text(when(p){'q'->"Ферзь";'r'->"Ладья";'b'->"Слон";else->"Конь"},fontSize=10.sp)
                     }
                 }
+            }
+        }
+        if(game.canClaimDraw()) {
+            OutlinedButton(onClick={message="Ничья заявлена по "+if(game.repetitionCount()>=3)"тройному повторению позиции." else "правилу 50 ходов."}) {
+                Text("Заявить ничью")
             }
         }
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
