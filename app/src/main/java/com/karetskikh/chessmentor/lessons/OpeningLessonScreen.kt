@@ -105,6 +105,16 @@ fun OpeningLessonScreen(counterMode:Boolean=false) {
         }
         Text(lesson.title,color=Color.White,style=MaterialTheme.typography.titleLarge)
         Text(lesson.summary,color=Color.LightGray)
+        if(index>0 && variationPosition==null) {
+            val completed=lesson.steps[index-1]
+            Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF25252D))) {
+                Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    Text("Зачем был сделан предыдущий ход?",color=Color(0xFFFFC2C9))
+                    Text("${completed.uci.substring(0,2)} → ${completed.uci.substring(2,4)}",color=Color.White)
+                    Text(completed.explanation,color=Color.White)
+                }
+            }
+        }
         if(variationPosition!=null) {
             Text("Свободная партия: другой допустимый ход. Теперь можно ходить обеими сторонами.",color=Color.White)
             TrainingBoard(variationPosition!!,true) { move ->
@@ -120,6 +130,15 @@ fun OpeningLessonScreen(counterMode:Boolean=false) {
         } else if(index<lesson.steps.size) {
             val step=lesson.steps[index]
             Text("Ход ${index+1} из ${lesson.steps.size}",color=Color.White)
+            if(!practice) {
+                Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF25252D))) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                        Text("Зачем делается этот ход?",color=Color(0xFFFFC2C9))
+                        Text("${step.uci.substring(0,2)} → ${step.uci.substring(2,4)}",color=Color.White)
+                        Text(step.explanation,color=Color.White)
+                    }
+                }
+            }
             TrainingBoard(game.position,!counterMode || index%2==1) { move ->
                 if(move==decode(step.uci)) {
                     feedback="Верно! "+step.explanation
@@ -143,9 +162,8 @@ fun OpeningLessonScreen(counterMode:Boolean=false) {
             if(!practice) {
                 Text("Передвинь фигуру на доске или нажми кнопку для показа следующего хода.",color=Color.LightGray)
                 Text("Следующий ход: ${step.uci}",color=Color.White)
-                Text(step.explanation,color=Color.White)
                 OutlinedButton(onClick={if(!speech.speak(step.explanation))feedback="Русский голос пока недоступен. Проверь настройки синтеза речи на устройстве."}) { Text("🔊 Прослушать объяснение") }
-                Button(onClick={index++;hintLevel=0;feedback=""}) { Text("Показать следующий ход") }
+                Button(onClick={index++;hintLevel=0;feedback="Ход выполнен. "+step.explanation}) { Text("Показать следующий ход") }
             } else {
                 Text("Сделай следующий ход на доске. Ошибок: $mistakes",color=Color.White)
                 OutlinedButton(onClick={hintLevel=(hintLevel+1).coerceAtMost(3)}) { Text("Следующая подсказка") }
