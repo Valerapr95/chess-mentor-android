@@ -24,14 +24,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.karetskikh.chessmentor.core.ChessGame
 import com.karetskikh.chessmentor.core.ChessMove
+import com.karetskikh.chessmentor.data.LocalGameStore
 
 private val glyphs=mapOf('K' to "♔",'Q' to "♕",'R' to "♖",'B' to "♗",'N' to "♘",'P' to "♙",
 'k' to "♚",'q' to "♛",'r' to "♜",'b' to "♝",'n' to "♞",'p' to "♟")
 
 @Composable
 fun ChessBoardGame() {
-    val game=remember { ChessGame() }
     val context=LocalContext.current
+    val store=remember(context) { LocalGameStore(context) }
+    val game=remember(store) { store.restore() }
     var version by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<Pair<String,String>?>(null) }
@@ -50,6 +52,7 @@ fun ChessBoardGame() {
         try{
             val result=game.play(m)
             requestId++;thinking=false
+            store.save(game)
             selected=null;pending=null;version++
             finished=result.mate||result.stalemate||result.drawReason!=null
             val next=if(result.position.activeColor=='w')"белых" else "чёрных"
@@ -185,8 +188,8 @@ fun ChessBoardGame() {
             }
         }
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-            Button(onClick={requestId++;thinking=false;engineMessage="";game.reset();version++;selected=null;pending=null;finished=false;message="Новая партия. Ход белых."},modifier=Modifier.weight(1f)){Text("Новая партия")}
-            OutlinedButton(onClick={if(game.undo()){requestId++;thinking=false;engineMessage="";version++;selected=null;pending=null;finished=false;message="Ход отменён."}},modifier=Modifier.weight(1f)){Text("← Отменить")}
+            Button(onClick={requestId++;thinking=false;engineMessage="";game.reset();store.clear();version++;selected=null;pending=null;finished=false;message="Новая партия. Ход белых."},modifier=Modifier.weight(1f)){Text("Новая партия")}
+            OutlinedButton(onClick={if(game.undo()){store.save(game);requestId++;thinking=false;engineMessage="";version++;selected=null;pending=null;finished=false;message="Ход отменён."}},modifier=Modifier.weight(1f)){Text("← Отменить")}
         }
         OutlinedButton(onClick={
             val intent=Intent(Intent.ACTION_SEND).apply {
