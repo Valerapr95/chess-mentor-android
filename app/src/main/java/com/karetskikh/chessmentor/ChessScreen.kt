@@ -15,6 +15,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.karetskikh.chessmentor.core.ChessGame
@@ -113,8 +116,8 @@ fun ChessBoardGame() {
                         val bg=when {
                             sq==selected -> Color(0xFFE9B751)
                             sq in targets -> Color(0xFF67BA82)
-                            (row+file)%2==0 -> Color(0xFFE2DDD5)
-                            else -> Color(0xFF89838B)
+                            (row+file)%2==0 -> Color(0xFFF0D9B5)
+                            else -> Color(0xFFB58863)
                         }
                         Box(Modifier.weight(1f).aspectRatio(1f).background(bg).clickable(enabled=!finished && !thinking) {
                             if(piece!=null && (piece.isUpperCase()==(position.activeColor=='w')))selected=sq
@@ -125,7 +128,24 @@ fun ChessBoardGame() {
                                 else {selected=null;message="Выбери подсвеченную клетку."}
                             }
                         },contentAlignment=Alignment.Center) {
-                            Text(glyphs[piece]?: "",fontSize=29.sp,color=if(piece?.isUpperCase()==true)Color.White else Color.Black)
+                            if(piece!=null) Text(
+                                glyphs[piece] ?: "",fontSize=32.sp,
+                                color=if(piece.isUpperCase())Color.White else Color(0xFF191919),
+                                style=TextStyle(shadow=Shadow(
+                                    color=if(piece.isUpperCase())Color.Black else Color.White,
+                                    offset=Offset(0.7f,0.7f),blurRadius=2f
+                                ))
+                            )
+                            if(file==0) Text(
+                                (8-row).toString(),fontSize=10.sp,
+                                color=if((row+file)%2==0)Color(0xFF8B5B37) else Color(0xFFFFE8C8),
+                                modifier=Modifier.align(Alignment.TopStart).padding(start=3.dp,top=1.dp)
+                            )
+                            if(row==7) Text(
+                                ('a'+file).toString(),fontSize=10.sp,
+                                color=if((row+file)%2==0)Color(0xFF8B5B37) else Color(0xFFFFE8C8),
+                                modifier=Modifier.align(Alignment.BottomEnd).padding(end=3.dp,bottom=1.dp)
+                            )
                         }
                     }
                 }
