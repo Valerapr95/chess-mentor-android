@@ -29,6 +29,14 @@ class OpeningLessonsTest {
             }
         }
     }
+    @Test fun counterOpeningExercisesUseBlackReplies() {
+        for(lesson in OpeningLessons.all) {
+            val replies=OpeningLessons.blackReplyExercises(lesson)
+            assertTrue(replies.isNotEmpty())
+            assertTrue(replies.all { it.afterPly%2==1 })
+            assertTrue(replies.all { it.expectedUci==lesson.steps[it.afterPly].uci })
+        }
+    }
     @Test fun exactlyTwoBranchesPerOpening() {
         assertEquals(2,OpeningLessons.all.count{it.id.startsWith("italian_")})
         assertEquals(2,OpeningLessons.all.count{it.id.startsWith("spanish_")})
