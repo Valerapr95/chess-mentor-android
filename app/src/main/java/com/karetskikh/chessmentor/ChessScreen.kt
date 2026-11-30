@@ -42,6 +42,8 @@ fun ChessBoardGame() {
     var explainMoves by remember { mutableStateOf(false) }
     var moveExplanation by remember { mutableStateOf("") }
     var difficulty by remember { mutableStateOf(UciProtocol.Difficulty.BEGINNER) }
+    var vsComputer by remember { mutableStateOf(false) }
+    var humanSide by remember { mutableStateOf('w') }
     var thinking by remember { mutableStateOf(false) }
     var engineMessage by remember { mutableStateOf("") }
     var requestId by remember { mutableIntStateOf(0) }
@@ -86,7 +88,25 @@ fun ChessBoardGame() {
         }catch(e:IllegalArgumentException){message="Этот ход запрещён правилами."}
     }
     Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
-        Text("Игра вдвоём на одном телефоне",color=Color.White)
+        Text(if(vsComputer)"Игра против компьютера" else "Игра вдвоём на одном телефоне",color=Color.White)
+        if(AndroidStockfish.available(context)) {
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Checkbox(checked=vsComputer,onCheckedChange={
+                    vsComputer=it;requestId++;thinking=false;engineMessage=""
+                })
+                Text("Играть против Stockfish",color=Color.White)
+            }
+            if(vsComputer) {
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick={humanSide='w';flipped=false;requestId++;thinking=false;game.reset();store.clear();version++;finished=false;selected=null;pending=null},modifier=Modifier.weight(1f)) {
+                        Text(if(humanSide=='w')"Белыми ✓" else "Белыми")
+                    }
+                    OutlinedButton(onClick={humanSide='b';flipped=true;requestId++;thinking=false;game.reset();store.clear();version++;finished=false;selected=null;pending=null},modifier=Modifier.weight(1f)) {
+                        Text(if(humanSide=='b')"Чёрными ✓" else "Чёрными")
+                    }
+                }
+            }
+        }
         if(AndroidStockfish.available(context)) {
             Text("Stockfish доступен. Выбери сложность.",color=Color.LightGray,fontSize=13.sp)
             Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -100,7 +120,7 @@ fun ChessBoardGame() {
                     }
                 }
             }
-            Button(enabled=!thinking&&!finished,onClick={
+            if(!vsComputer) Button(enabled=!thinking&&!finished,onClick={
                 val currentRequest=++requestId
                 val selectedDifficulty=difficulty
                 val snapshot=ChessGame(game.initialPosition).also { copy ->
@@ -132,6 +152,37 @@ fun ChessBoardGame() {
                 }.start()
             }) { Text(if(thinking)"Компьютер думает..." else "Ход компьютера") }
         } else Text("Stockfish ещё не включён в APK. Пока доступна игра вдвоём.",color=Color.LightGray,fontSize=13.sp)
+        LaunchedEffect(vsComputer,humanSide,version,difficulty) {
+            if(!vsComputer || !AndroidStockfish.available(context) ||
+                finished || game.position.activeColor==humanSide || thinking) return@LaunchedEffect
+            val currentRequest=++requestId
+            val snapshot=ChessGame(game.initialPosition).also { copy ->
+                game.uciHistory().forEach { uci -> copy.play(UciProtocol.parseMove(uci)!!) }
+            }
+            thinking=true
+            engineMessage="Stockfish думает..."
+            val selectedDifficulty=difficulty
+            Thread {
+                val result=runCatching {
+                    AndroidStockfish.start(context).use { session ->
+                        session.initialize()
+                        session.configure(selectedDifficulty)
+                        session.bestMove(snapshot,selectedDifficulty)
+                    }
+                }
+                Handler(Looper.getMainLooper()).post {
+                    if(currentRequest==requestId && vsComputer) {
+                        thinking=false
+                        result.onSuccess { best ->
+                            if(best!=null && best in game.legalMoves()) {
+                                move(best)
+                                engineMessage=""
+                            } else engineMessage="Движок не вернул допустимый ход."
+                        }.onFailure { engineMessage="Ошибка Stockfish: ${it.message}" }
+                    }
+                }
+            }.start()
+        }
         if(engineMessage.isNotBlank())Text(engineMessage,color=Color.LightGray,fontSize=12.sp)
         Row(verticalAlignment=Alignment.CenterVertically) {
             Checkbox(checked=explainMoves,onCheckedChange={explainMoves=it;if(!it)moveExplanation=""})
@@ -163,7 +214,7 @@ fun ChessBoardGame() {
                             else -> "пустая клетка"
                         }
                         val squareDescription=if(piece==null) "$sq, $pieceName" else "$sq, "+(if(piece.isUpperCase())"белая " else "чёрная ")+pieceName
-                        Box(Modifier.weight(1f).aspectRatio(1f).background(bg).semantics { contentDescription=squareDescription }.clickable(enabled=!finished && !thinking) {
+                        Box(Modifier.weight(1f).aspectRatio(1f).background(bg).semantics { contentDescription=squareDescription }.clickable(enabled=!finished && !thinking && (!vsComputer || position.activeColor==humanSide)) {
                             if(piece!=null && (piece.isUpperCase()==(position.activeColor=='w')))selected=sq
                             else if(selected!=null){
                                 val options=legal.filter{it.from==selected&&it.to==sq}
