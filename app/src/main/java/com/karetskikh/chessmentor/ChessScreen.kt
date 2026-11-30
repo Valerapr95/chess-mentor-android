@@ -34,6 +34,7 @@ fun ChessBoardGame() {
     var selected by remember { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<Pair<String,String>?>(null) }
     var finished by remember { mutableStateOf(false) }
+    var flipped by remember { mutableStateOf(false) }
     var difficulty by remember { mutableStateOf(UciProtocol.Difficulty.BEGINNER) }
     var thinking by remember { mutableStateOf(false) }
     var engineMessage by remember { mutableStateOf("") }
@@ -107,16 +108,19 @@ fun ChessBoardGame() {
             }) { Text(if(thinking)"Компьютер думает..." else "Ход компьютера") }
         } else Text("Stockfish ещё не включён в APK. Пока доступна игра вдвоём.",color=Color.LightGray,fontSize=13.sp)
         if(engineMessage.isNotBlank())Text(engineMessage,color=Color.LightGray,fontSize=12.sp)
+        OutlinedButton(onClick={flipped=!flipped}) { Text("Перевернуть доску") }
         Column(Modifier.fillMaxWidth()) {
             for(row in 0..7) {
                 Row(Modifier.fillMaxWidth()) {
                     for(file in 0..7) {
-                        val sq= ""+('a'+file)+(8-row)
-                        val piece=position.squares[row*8+file]
+                        val actualRow=if(flipped)7-row else row
+                        val actualFile=if(flipped)7-file else file
+                        val sq= ""+('a'+actualFile)+(8-actualRow)
+                        val piece=position.squares[actualRow*8+actualFile]
                         val bg=when {
                             sq==selected -> Color(0xFFE9B751)
                             sq in targets -> Color(0xFF67BA82)
-                            (row+file)%2==0 -> Color(0xFFF0D9B5)
+                            (actualRow+actualFile)%2==0 -> Color(0xFFF0D9B5)
                             else -> Color(0xFFB58863)
                         }
                         Box(Modifier.weight(1f).aspectRatio(1f).background(bg).clickable(enabled=!finished && !thinking) {
@@ -137,13 +141,13 @@ fun ChessBoardGame() {
                                 ))
                             )
                             if(file==0) Text(
-                                (8-row).toString(),fontSize=10.sp,
-                                color=if((row+file)%2==0)Color(0xFF8B5B37) else Color(0xFFFFE8C8),
+                                (8-actualRow).toString(),fontSize=10.sp,
+                                color=if((actualRow+actualFile)%2==0)Color(0xFF8B5B37) else Color(0xFFFFE8C8),
                                 modifier=Modifier.align(Alignment.TopStart).padding(start=3.dp,top=1.dp)
                             )
                             if(row==7) Text(
-                                ('a'+file).toString(),fontSize=10.sp,
-                                color=if((row+file)%2==0)Color(0xFF8B5B37) else Color(0xFFFFE8C8),
+                                ('a'+actualFile).toString(),fontSize=10.sp,
+                                color=if((actualRow+actualFile)%2==0)Color(0xFF8B5B37) else Color(0xFFFFE8C8),
                                 modifier=Modifier.align(Alignment.BottomEnd).padding(end=3.dp,bottom=1.dp)
                             )
                         }
