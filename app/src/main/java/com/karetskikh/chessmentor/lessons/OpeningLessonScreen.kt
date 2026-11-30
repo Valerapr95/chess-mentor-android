@@ -92,6 +92,7 @@ fun OpeningLessonScreen(counterMode:Boolean=false) {
                     index++
                 } else {
                     mistakes++
+                    progress.recordError(lesson.id,index,move.from+move.to+(move.promotion?.toString()?:""))
                     feedback="Это допустимый ход, но в данном варианте нужен другой. Попробуй ещё."
                 }
             }
