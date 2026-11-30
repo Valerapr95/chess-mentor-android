@@ -22,6 +22,7 @@ fun ChessBoardGame() {
     var version by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<Pair<String,String>?>(null) }
+    var finished by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("Белые ходят первыми. Нажми на фигуру, затем на подсвеченную клетку.") }
     val position=remember(version){game.position}
     val legal=remember(version){game.legalMoves()}
@@ -30,6 +31,7 @@ fun ChessBoardGame() {
         try{
             val result=game.play(m)
             selected=null;pending=null;version++
+            finished=result.mate||result.stalemate||result.drawReason!=null
             val next=if(result.position.activeColor=='w')"белых" else "чёрных"
             message=when {
                 result.mate -> "Мат! Победа "+if(result.position.activeColor=='w')"чёрных." else "белых."
@@ -55,7 +57,7 @@ fun ChessBoardGame() {
                             (row+file)%2==0 -> Color(0xFFE2DDD5)
                             else -> Color(0xFF89838B)
                         }
-                        Box(Modifier.weight(1f).aspectRatio(1f).background(bg).clickable {
+                        Box(Modifier.weight(1f).aspectRatio(1f).background(bg).clickable(enabled=!finished) {
                             if(piece!=null && (piece.isUpperCase()==(position.activeColor=='w')))selected=sq
                             else if(selected!=null){
                                 val options=legal.filter{it.from==selected&&it.to==sq}
@@ -82,14 +84,14 @@ fun ChessBoardGame() {
                 }
             }
         }
-        if(game.canClaimDraw()) {
-            OutlinedButton(onClick={message="Ничья заявлена по "+if(game.repetitionCount()>=3)"тройному повторению позиции." else "правилу 50 ходов."}) {
+        if(!finished && game.canClaimDraw()) {
+            OutlinedButton(onClick={finished=true;selected=null;message="Ничья заявлена по "+if(game.repetitionCount()>=3)"тройному повторению позиции." else "правилу 50 ходов."}) {
                 Text("Заявить ничью")
             }
         }
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-            Button(onClick={game.reset();version++;selected=null;pending=null;message="Новая партия. Ход белых."},modifier=Modifier.weight(1f)){Text("Новая партия")}
-            OutlinedButton(onClick={if(game.undo()){version++;selected=null;pending=null;message="Ход отменён."}},modifier=Modifier.weight(1f)){Text("← Отменить")}
+            Button(onClick={game.reset();version++;selected=null;pending=null;finished=false;message="Новая партия. Ход белых."},modifier=Modifier.weight(1f)){Text("Новая партия")}
+            OutlinedButton(onClick={if(game.undo()){version++;selected=null;pending=null;finished=false;message="Ход отменён."}},modifier=Modifier.weight(1f)){Text("← Отменить")}
         }
         Text("FEN: "+position.toFen(),fontSize=11.sp,color=Color.LightGray)
     }
