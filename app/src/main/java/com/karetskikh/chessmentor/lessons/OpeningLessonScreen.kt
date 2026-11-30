@@ -57,7 +57,6 @@ fun OpeningLessonScreen(counterMode:Boolean=false) {
     val progress=remember(context){LessonProgress(context)}
     val speech=remember(context){LessonSpeech(context)}
     DisposableEffect(speech){onDispose{speech.close()}}
-    var progressVersion by remember { mutableIntStateOf(0) }
     var chosen by remember { mutableStateOf<OpeningLesson?>(null) }
     var index by remember { mutableIntStateOf(0) }
     var practice by remember { mutableStateOf(false) }
@@ -109,7 +108,7 @@ fun OpeningLessonScreen(counterMode:Boolean=false) {
             }
         } else {
             LaunchedEffect(lesson.id,practice,index) {
-                if(practice) {progress.record(lesson.id,mistakes);progressVersion++}
+                if(practice) progress.record(lesson.id,mistakes)
             }
             TrainingBoard(game.position,false) {}
             Text("Вариант пройден. Ошибок: $mistakes",color=Color.White)
