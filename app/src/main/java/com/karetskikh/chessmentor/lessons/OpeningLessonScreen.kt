@@ -52,7 +52,7 @@ private fun TrainingBoard(position:BoardPosition, selectable:Boolean, onMove:(Ch
 }
 
 @Composable
-fun OpeningLessonScreen() {
+fun OpeningLessonScreen(counterMode:Boolean=false) {
     val context=LocalContext.current
     val progress=remember(context){LessonProgress(context)}
     val speech=remember(context){LessonSpeech(context)}
@@ -64,10 +64,10 @@ fun OpeningLessonScreen() {
     var mistakes by remember { mutableIntStateOf(0) }
     var feedback by remember { mutableStateOf("") }
     if(chosen==null) {
-        Text("Выбери дебют. Каждый ход сопровождается объяснением.",color=Color.White)
+        Text(if(counterMode)"Выбери дебют соперника и потренируй ответы чёрными." else "Выбери дебют. Каждый ход сопровождается объяснением.",color=Color.White)
         Text("Пройдено: ${progress.completedCount()} из ${OpeningLessons.all.size}",color=Color.LightGray)
         for(lesson in OpeningLessons.all) {
-            OutlinedButton(onClick={chosen=lesson;index=0;practice=false;mistakes=0;feedback=""},modifier=Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick={chosen=lesson;index=0;practice=counterMode;mistakes=0;feedback=""},modifier=Modifier.fillMaxWidth()) {
                 Text(lesson.title+(if(progress.completed(lesson.id))" ✓" else ""))
             }
         }
@@ -76,12 +76,17 @@ fun OpeningLessonScreen() {
         val game=remember(lesson.id,index) { ChessGame().also { g ->
             lesson.steps.take(index).forEach { g.play(decode(it.uci)) }
         } }
+        LaunchedEffect(counterMode,practice,index,lesson.id) {
+            if(counterMode && practice && index<lesson.steps.size && index%2==0) {
+                index++
+            }
+        }
         Text(lesson.title,color=Color.White,style=MaterialTheme.typography.titleLarge)
         Text(lesson.summary,color=Color.LightGray)
         if(index<lesson.steps.size) {
             val step=lesson.steps[index]
             Text("Ход ${index+1} из ${lesson.steps.size}",color=Color.White)
-            TrainingBoard(game.position,practice) { move ->
+            TrainingBoard(game.position,practice && (!counterMode || index%2==1)) { move ->
                 if(move==decode(step.uci)) {
                     feedback="Верно! "+step.explanation
                     index++
