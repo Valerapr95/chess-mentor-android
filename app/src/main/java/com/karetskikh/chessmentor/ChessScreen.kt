@@ -39,6 +39,8 @@ fun ChessBoardGame() {
     var pending by remember { mutableStateOf<Pair<String,String>?>(null) }
     var finished by remember { mutableStateOf(false) }
     var flipped by remember { mutableStateOf(false) }
+    var explainMoves by remember { mutableStateOf(false) }
+    var moveExplanation by remember { mutableStateOf("") }
     var difficulty by remember { mutableStateOf(UciProtocol.Difficulty.BEGINNER) }
     var thinking by remember { mutableStateOf(false) }
     var engineMessage by remember { mutableStateOf("") }
@@ -50,7 +52,25 @@ fun ChessBoardGame() {
     val targets=legal.filter{it.from==selected}.map{it.to}.toSet()
     fun move(m:ChessMove){
         try{
+            val before=game.position
+            val sourceIndex=(8-m.from[1].digitToInt())*8+(m.from[0]-'a')
+            val targetIndex=(8-m.to[1].digitToInt())*8+(m.to[0]-'a')
+            val movingPiece=before.squares[sourceIndex]
+            val targetPiece=before.squares[targetIndex]
+            val capture=targetPiece!=null ||
+                (movingPiece?.uppercaseChar()=='P' && m.from[0]!=m.to[0])
+            val castling=movingPiece?.uppercaseChar()=='K' &&
+                kotlin.math.abs(m.from[0]-m.to[0])==2
             val result=game.play(m)
+            moveExplanation=if(explainMoves) when {
+                result.mate -> "Мат: у соперника нет законного ответа на шах."
+                result.stalemate -> "Пат: соперник не под шахом, но не может сделать ход."
+                result.check -> "Шах: король соперника находится под атакой."
+                m.promotion!=null -> "Пешка превратилась в выбранную фигуру."
+                castling -> "Рокировка: король и ладья переместились одним ходом."
+                capture -> "Взятие: фигура соперника снята с доски."
+                else -> "Ход ${m.from}–${m.to} выполнен по правилам. Стратегическая оценка требует анализа движком."
+            } else ""
             requestId++;thinking=false
             store.save(game)
             selected=null;pending=null;version++
@@ -113,6 +133,11 @@ fun ChessBoardGame() {
             }) { Text(if(thinking)"Компьютер думает..." else "Ход компьютера") }
         } else Text("Stockfish ещё не включён в APK. Пока доступна игра вдвоём.",color=Color.LightGray,fontSize=13.sp)
         if(engineMessage.isNotBlank())Text(engineMessage,color=Color.LightGray,fontSize=12.sp)
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Checkbox(checked=explainMoves,onCheckedChange={explainMoves=it;if(!it)moveExplanation=""})
+            Text("Пояснения ходов",color=Color.White)
+        }
+        if(moveExplanation.isNotBlank())Text(moveExplanation,color=Color.LightGray,fontSize=13.sp)
         OutlinedButton(onClick={flipped=!flipped}) { Text("Перевернуть доску") }
         Column(Modifier.fillMaxWidth()) {
             for(row in 0..7) {
@@ -188,8 +213,8 @@ fun ChessBoardGame() {
             }
         }
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-            Button(onClick={requestId++;thinking=false;engineMessage="";game.reset();store.clear();version++;selected=null;pending=null;finished=false;message="Новая партия. Ход белых."},modifier=Modifier.weight(1f)){Text("Новая партия")}
-            OutlinedButton(onClick={if(game.undo()){store.save(game);requestId++;thinking=false;engineMessage="";version++;selected=null;pending=null;finished=false;message="Ход отменён."}},modifier=Modifier.weight(1f)){Text("← Отменить")}
+            Button(onClick={requestId++;thinking=false;engineMessage="";game.reset();store.clear();moveExplanation="";version++;selected=null;pending=null;finished=false;message="Новая партия. Ход белых."},modifier=Modifier.weight(1f)){Text("Новая партия")}
+            OutlinedButton(onClick={if(game.undo()){moveExplanation="";store.save(game);requestId++;thinking=false;engineMessage="";version++;selected=null;pending=null;finished=false;message="Ход отменён."}},modifier=Modifier.weight(1f)){Text("← Отменить")}
         }
         OutlinedButton(onClick={
             val intent=Intent(Intent.ACTION_SEND).apply {
