@@ -62,11 +62,13 @@ fun OpeningLessonScreen(counterMode:Boolean=false) {
     var practice by remember { mutableStateOf(false) }
     var mistakes by remember { mutableIntStateOf(0) }
     var feedback by remember { mutableStateOf("") }
+    var variation by remember { mutableStateOf<ChessGame?>(null) }
+    var variationPosition by remember { mutableStateOf<BoardPosition?>(null) }
     if(chosen==null) {
         Text(if(counterMode)"Выбери дебют соперника и потренируй ответы чёрными." else "Выбери дебют. Каждый ход сопровождается объяснением.",color=Color.White)
         Text("Пройдено: ${progress.completedCount()} из ${OpeningLessons.all.size}",color=Color.LightGray)
         for(lesson in OpeningLessons.all) {
-            OutlinedButton(onClick={chosen=lesson;index=0;practice=counterMode;mistakes=0;feedback=""},modifier=Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick={chosen=lesson;index=0;practice=counterMode;mistakes=0;feedback="";variation=null;variationPosition=null},modifier=Modifier.fillMaxWidth()) {
                 Text(lesson.title+(if(progress.completed(lesson.id))" ✓" else ""))
             }
         }
@@ -76,23 +78,41 @@ fun OpeningLessonScreen(counterMode:Boolean=false) {
             lesson.steps.take(index).forEach { g.play(decode(it.uci)) }
         } }
         LaunchedEffect(counterMode,practice,index,lesson.id) {
-            if(counterMode && practice && index<lesson.steps.size && index%2==0) {
+            if(counterMode && practice && variation==null && index<lesson.steps.size && index%2==0) {
                 index++
             }
         }
         Text(lesson.title,color=Color.White,style=MaterialTheme.typography.titleLarge)
         Text(lesson.summary,color=Color.LightGray)
-        if(index<lesson.steps.size) {
+        if(variationPosition!=null) {
+            Text("Свободная партия: другой допустимый ход. Теперь можно ходить обеими сторонами.",color=Color.White)
+            TrainingBoard(variationPosition!!,true) { move ->
+                val free=variation
+                if(free!=null) {
+                    free.play(move)
+                    variationPosition=free.position
+                }
+            }
+            OutlinedButton(onClick={variation=null;variationPosition=null;feedback=""}) {
+                Text("Вернуться к учебному варианту")
+            }
+        } else if(index<lesson.steps.size) {
             val step=lesson.steps[index]
             Text("Ход ${index+1} из ${lesson.steps.size}",color=Color.White)
-            TrainingBoard(game.position,practice && (!counterMode || index%2==1)) { move ->
+            TrainingBoard(game.position,!counterMode || index%2==1) { move ->
                 if(move==decode(step.uci)) {
                     feedback="Верно! "+step.explanation
                     index++
                 } else {
                     mistakes++
                     progress.recordError(lesson.id,index,move.from+move.to+(move.promotion?.toString()?:""))
-                    feedback="Это допустимый ход, но в данном варианте нужен другой. Попробуй ещё."
+                    val free=ChessGame().also { g ->
+                        lesson.steps.take(index).forEach { g.play(decode(it.uci)) }
+                        g.play(move)
+                    }
+                    variation=free
+                    variationPosition=free.position
+                    feedback="Это легальный ход, но он отличается от учебного варианта. Продолжай свободную партию или вернись к уроку."
                 }
             }
             if(!practice) {
@@ -113,12 +133,12 @@ fun OpeningLessonScreen(counterMode:Boolean=false) {
             TrainingBoard(game.position,false) {}
             Text("Вариант пройден. Ошибок: $mistakes",color=Color.White)
             if(practice) Text("Лучший результат: ${progress.bestMistakes(lesson.id) ?: mistakes} ошибок",color=Color.LightGray)
-            Button(onClick={index=0;practice=true;mistakes=0;feedback=""}) { Text("Тренировать ходы") }
+            Button(onClick={index=0;practice=true;mistakes=0;feedback="";variation=null;variationPosition=null}) { Text("Тренировать ходы") }
         }
         if(feedback.isNotBlank())Text(feedback,color=Color.White)
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick={if(index>0)index--;feedback=""},enabled=index>0) { Text("Назад") }
-            OutlinedButton(onClick={chosen=null;index=0;feedback=""}) { Text("К списку") }
+            OutlinedButton(onClick={if(variation!=null){variation=null;variationPosition=null}else if(index>0)index--;feedback=""},enabled=index>0 || variation!=null) { Text("Назад") }
+            OutlinedButton(onClick={chosen=null;index=0;feedback="";variation=null;variationPosition=null}) { Text("К списку") }
         }
     }
 }
