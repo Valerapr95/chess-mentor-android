@@ -9,15 +9,15 @@ object PgnExporter {
             moves.isEmpty() || game.automaticDrawReason()!=null -> "1/2-1/2"
             else -> "*"
         }
-        val initial = game.history.firstOrNull()
-        val start = initial?.fullmoveNumber ?: 1
-        val blackStarts = initial?.activeColor=='b'
+        val initial = game.initialPosition
+        val start = initial.fullmoveNumber
+        val blackStarts = initial.activeColor=='b'
         val headers = mutableListOf(
             "[Event \"Chess Mentor AI\"]",
             "[Site \"Offline\"]",
             "[Result \"$result\"]"
         )
-        if(initial!=null && initial.toFen()!=BoardPosition.INITIAL_FEN) {
+        if(initial.toFen()!=BoardPosition.INITIAL_FEN) {
             headers.add("[SetUp \"1\"]")
             headers.add("[FEN \"${initial.toFen()}\"]")
         }
