@@ -1,0 +1,44 @@
+name: Build audited Stockfish Android binaries
+on:
+  workflow_dispatch:
+    inputs:
+      stockfish_ref:
+        description: "Official Stockfish release tag or immutable commit SHA"
+        required: true
+        default: "sf_17.1"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout app
+        uses: actions/checkout@v4
+      - name: Install Android NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
+      - name: Checkout official Stockfish
+        run: |
+          git clone https://github.com/official-stockfish/Stockfish.git stockfish-upstream
+          cd stockfish-upstream
+          git checkout --detach "${{ inputs.stockfish_ref }}"
+          git rev-parse HEAD | tee ../stockfish-source-commit.txt
+      - name: Build ARM64 Stockfish
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          cd stockfish-upstream/src
+          make -j2 net
+          make -j2 build ARCH=armv8 COMP=ndk
+          mkdir -p ../../stockfish-artifacts/arm64-v8a
+          cp stockfish ../../stockfish-artifacts/arm64-v8a/libstockfish.so
+          cd ../..
+          sha256sum stockfish-artifacts/arm64-v8a/libstockfish.so | tee stockfish-artifacts/SHA256SUMS
+          cp stockfish-source-commit.txt stockfish-artifacts/
+      - name: Upload binary for review (not automatically shipped)
+        uses: actions/upload-artifact@v4
+        with:
+          name: stockfish-android-arm64-review
+          path: stockfish-artifacts/
+          retention-days: 14
