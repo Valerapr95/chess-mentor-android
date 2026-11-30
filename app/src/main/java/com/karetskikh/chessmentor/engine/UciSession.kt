@@ -73,6 +73,16 @@ class UciSession(private val process: Process) : Closeable {
         if(!closed.get())runCatching{send("stop")}
     }
 
+    fun configure(level:UciProtocol.Difficulty,timeoutMs:Long=5000L) {
+        require(timeoutMs>0)
+        for(command in UciProtocol.difficultyCommands(level))send(command)
+        send("isready")
+        awaitLine(timeoutMs){it.trim()=="readyok"}
+    }
+
+    fun bestMove(game:ChessGame,level:UciProtocol.Difficulty):ChessMove? =
+        bestMove(game,level.moveTimeMs,level.moveTimeMs.toLong()+5000L)
+
     fun newGame(timeoutMs:Long=5000L) {
         require(timeoutMs>0)
         messages.clear()
