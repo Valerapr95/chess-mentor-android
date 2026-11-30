@@ -1,0 +1,44 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Тренировка дебютов</title><style>*{box-sizing:border-box}body{margin:0;background:#101014;color:white;font:16px system-ui}header{padding:17px;background:#1b1b22;border-bottom:2px solid #d32c42}h1{font-size:23px;margin:10px 0}a{color:#ff6475;text-decoration:none}main{max-width:550px;margin:auto;padding:14px}select,button{background:#292930;border:1px solid #555;border-radius:9px;color:#fff;padding:12px;font-size:15px}select{width:100%;margin:8px 0 12px}.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:3px solid #33343a}.sq{border:0;border-radius:0;padding:0;display:flex;align-items:center;justify-content:center;font-size:clamp(25px,9vw,48px);position:relative}.light{background:#ddd8d1}.dark{background:#89848d}.sel{background:#f0b95b}.target:after{content:'';position:absolute;background:#b72744a0;width:23%;height:23%;border-radius:50%}.white{color:white;text-shadow:0 2px 3px #111,1px 0 2px #111}.black{color:#121216;text-shadow:0 1px 1px #eee}.panel{background:#1d1d24;border:1px solid #36363e;border-radius:12px;padding:14px;margin:12px 0;line-height:1.5}strong{color:#ff596b}.row{display:flex;gap:8px;margin:12px 0}.row button{flex:1}.primary{background:#bd2438;border-color:#bd2438}.good{color:#8be7a7}.bad{color:#ff888f}small{color:#aaa}</style></head><body><header><a href="academy.html">← Академия дебютов</a><h1>♟ Тренировка вариантов</h1><small>Случайные ответы соперника, подсказки и статистика</small></header><main><label>Выбери репертуар</label><select id="repertoire"><option value="italian">Итальянская партия · белые</option><option value="queens">Ферзевый гамбит · белые</option><option value="sicilian">Сицилианская защита · чёрные</option><option value="caro">Каро-Канн · чёрные</option></select><div class="row"><button class="primary" id="restart">Новый вариант</button><button id="hint">Подсказка</button></div><div id="board" class="board"></div><div class="panel"><strong id="heading">Тренировка</strong><div id="message">Сделай ход на доске.</div><small id="notation"></small></div><div class="panel"><strong>Результат</strong><div id="stats"></div></div><small>Соперник выбирает один из подготовленных вариантов. Это тренировка дебютного репертуара, не полноценный движковый разбор.</small></main><script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script><script>
+(function(){
+const repertoire={
+italian:{side:'w',lines:[
+{moves:['e4','e5','Nf3','Nc6','Bc4','Bc5','c3','Nf6','d3'],title:'Итальянская: спокойное развитие'},
+{moves:['e4','e5','Nf3','Nc6','Bc4','Nf6','d3','Bc5','c3'],title:'Итальянская: защита двух коней'},
+{moves:['e4','e5','Nf3','Nc6','Bc4','Bc5','O-O','Nf6','d3'],title:'Итальянская: ранняя рокировка'}]},
+queens:{side:'w',lines:[
+{moves:['d4','d5','c4','e6','Nc3','Nf6','Bg5','Be7'],title:'Отказанный ферзевый гамбит'},
+{moves:['d4','d5','c4','c6','Nc3','Nf6','Nf3','e6'],title:'Славянская защита'},
+{moves:['d4','d5','c4','dxc4','Nf3','Nf6','e3','e6'],title:'Принятый ферзевый гамбит'}]},
+sicilian:{side:'b',lines:[
+{moves:['e4','c5','Nf3','d6','d4','cxd4','Nxd4','Nf6','Nc3','a6'],title:'Найдорф'},
+{moves:['e4','c5','Nf3','d6','d4','cxd4','Nxd4','Nf6','Nc3','Nc6'],title:'Классическая сицилианская'},
+{moves:['e4','c5','Nc3','Nc6','g3','g6','Bg2','Bg7'],title:'Закрытая сицилианская'}]},
+caro:{side:'b',lines:[
+{moves:['e4','c6','d4','d5','Nc3','dxe4','Nxe4','Bf5'],title:'Классическая Каро-Канн'},
+{moves:['e4','c6','d4','d5','e5','Bf5','Nf3','e6'],title:'Продвинутый вариант'},
+{moves:['e4','c6','Nc3','d5','Nf3','Bg4','h3','Bxf3'],title:'Вариант двух коней'}]}
+};
+const icons={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'},el=id=>document.getElementById(id);
+if(typeof Chess==='undefined'){el('message').textContent='Нужен интернет для загрузки правил шахмат.';return}
+let game=new Chess(),line,index=0,selected=null,wrong=0,hints=0,completed=false;
+function config(){return repertoire[el('repertoire').value]}
+function storageKey(){return 'chess-trainer-'+el('repertoire').value}
+function stats(){let v={done:0,tries:0};try{v=JSON.parse(localStorage.getItem(storageKey()))||v}catch(e){}return v}
+function save(){const v=stats();v.tries++;if(wrong===0&&hints===0)v.done++;try{localStorage.setItem(storageKey(),JSON.stringify(v))}catch(e){}}
+function start(){game=new Chess();line=config().lines[Math.floor(Math.random()*config().lines.length)];index=0;selected=null;wrong=0;hints=0;completed=false;auto();render();el('message').textContent='Соперник может сыграть разные продолжения. Найди правильный ход.'}
+function auto(){while(index<line.moves.length&&game.turn()!==config().side){const m=game.move(line.moves[index]);if(!m){el('message').textContent='Ошибка варианта: '+line.moves[index];break}index++}}
+function render(){const white=config().side==='w',board=el('board');board.innerHTML='';const targets=selected?game.moves({square:selected,verbose:true}).map(m=>m.to):[];
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){const rank=white?8-r:r+1,file=white?c:7-c,square='abcdefgh'[file]+rank,p=game.get(square),b=document.createElement('button');b.className='sq '+((r+c)%2?'dark':'light')+(selected===square?' sel':'')+(targets.includes(square)?' target':'');if(p){const s=document.createElement('span');s.className=p.color==='w'?'white':'black';s.textContent=icons[p.color+p.type];b.appendChild(s)}b.onclick=()=>tap(square);board.appendChild(b)}
+ el('heading').textContent=line.title+' · '+Math.min(index+1,line.moves.length)+'/'+line.moves.length;
+ el('notation').textContent=game.history().join(' ');
+ const v=stats();el('stats').textContent='Без ошибок и подсказок: '+v.done+' из '+v.tries+' завершённых тренировок. Ошибок сейчас: '+wrong+', подсказок: '+hints+'.';
+}
+function tap(s){if(completed||index>=line.moves.length||game.turn()!==config().side)return;const p=game.get(s);
+ if(selected){const legal=game.moves({square:selected,verbose:true}).find(m=>m.to===s);if(legal){const played=game.move({from:selected,to:s,promotion:'q'});selected=null;
+ if(played.san!==line.moves[index]){game.undo();wrong++;render();el('message').innerHTML='<span class="bad">Ход легален, но не входит в этот учебный вариант. Подумай, как развить фигуры и бороться за центр.</span>';return}
+ index++;auto();if(index>=line.moves.length){completed=true;save();render();el('message').innerHTML='<span class="good">Вариант пройден! '+(wrong===0&&hints===0?'Идеально, без ошибок.':'Повтори ещё раз для закрепления.')+'</span>'}else{render();el('message').innerHTML='<span class="good">Верно!</span> Теперь найди следующее продолжение.'}return}}
+ selected=p&&p.color===config().side?s:null;render()}
+el('hint').onclick=()=>{if(completed||index>=line.moves.length)return;hints++;const expected=line.moves[index],copy=new Chess(game.fen()),move=copy.move(expected);el('message').textContent=move?'Подсказка: '+move.from+' → '+move.to+' ('+expected+').':'Не удалось найти подсказку.';render()};
+el('restart').onclick=start;el('repertoire').onchange=start;start();
+})();
+</script></body></html>
