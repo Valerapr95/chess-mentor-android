@@ -2,6 +2,7 @@ package com.karetskikh.chessmentor
 
 import android.os.Bundle
 import com.karetskikh.chessmentor.lessons.OpeningLessonScreen
+import com.karetskikh.chessmentor.lessons.MistakeReviewScreen
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -51,12 +52,12 @@ private fun ChessMentorApp() {
             if (page == "Главная") {
                 item {
                     Text("Учимся играть с пониманием", color = Color.White, fontSize = 21.sp)
-                    Text("Можно попробовать партию вдвоём. Игра с компьютером и учебные дебюты пока в разработке.", color = Color.LightGray)
+                    Text("Можно попробовать партию вдвоём. Игра с компьютером пока в разработке, а дебюты уже доступны для изучения.", color = Color.LightGray)
                 }
                 item { SectionButton("Играть", "Офлайн-партия вдвоём на одном телефоне") { page = "Доска" } }
                 item { SectionButton("Изучить дебют", "6 вариантов с объяснениями каждого хода") { page = "Дебюты" } }
                 item { SectionButton("Противостоять дебюту", "Тренировка ответов чёрными против дебютных линий") { page = "Противодействие" } }
-                item { SectionButton("Мои ошибки", "Повторение ошибок: в разработке") { page = "Ошибки" } }
+                item { SectionButton("Мои ошибки", "Разбор ошибок из тренировок") { page = "Ошибки" } }
                 item { SectionButton("Настройки", "Темы, звук, уровень: в разработке") { page = "Настройки" } }
             } else {
                 item { TextButton(onClick = { page = "Главная" }) { Text("← На главную") } }
@@ -68,6 +69,8 @@ private fun ChessMentorApp() {
                     item { OpeningLessonScreen() }
                 } else if (page == "Противодействие") {
                     item { OpeningLessonScreen(counterMode=true) }
+                } else if (page == "Ошибки") {
+                    item { MistakeReviewScreen() }
                 } else {
                     item {
                         Card(colors = CardDefaults.cardColors(containerColor = panel)) {
