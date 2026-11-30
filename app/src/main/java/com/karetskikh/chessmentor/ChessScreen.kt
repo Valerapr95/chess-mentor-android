@@ -1,5 +1,8 @@
 package com.karetskikh.chessmentor
 
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
+import com.karetskikh.chessmentor.core.PgnExporter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -19,6 +22,7 @@ private val glyphs=mapOf('K' to "♔",'Q' to "♕",'R' to "♖",'B' to "♗",'N'
 @Composable
 fun ChessBoardGame() {
     val game=remember { ChessGame() }
+    val context=LocalContext.current
     var version by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<Pair<String,String>?>(null) }
@@ -93,6 +97,14 @@ fun ChessBoardGame() {
             Button(onClick={game.reset();version++;selected=null;pending=null;finished=false;message="Новая партия. Ход белых."},modifier=Modifier.weight(1f)){Text("Новая партия")}
             OutlinedButton(onClick={if(game.undo()){version++;selected=null;pending=null;finished=false;message="Ход отменён."}},modifier=Modifier.weight(1f)){Text("← Отменить")}
         }
+        OutlinedButton(onClick={
+            val intent=Intent(Intent.ACTION_SEND).apply {
+                type="text/plain"
+                putExtra(Intent.EXTRA_SUBJECT,"Chess Mentor AI: партия")
+                putExtra(Intent.EXTRA_TEXT,PgnExporter.export(game))
+            }
+            context.startActivity(Intent.createChooser(intent,"Поделиться партией PGN"))
+        }) { Text("Экспортировать партию (PGN)") }
         Text("История: "+game.sanHistory().mapIndexed { i,m -> if(i%2==0) "${Math.floor(i/2.0).toInt()+1}. $m" else m }.joinToString(" "),fontSize=12.sp,color=Color.White)
         Text("FEN: "+position.toFen(),fontSize=11.sp,color=Color.LightGray)
     }
