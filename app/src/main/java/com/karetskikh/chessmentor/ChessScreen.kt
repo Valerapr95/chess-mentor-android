@@ -93,6 +93,7 @@ fun ChessBoardGame() {
             Button(onClick={game.reset();version++;selected=null;pending=null;finished=false;message="Новая партия. Ход белых."},modifier=Modifier.weight(1f)){Text("Новая партия")}
             OutlinedButton(onClick={if(game.undo()){version++;selected=null;pending=null;finished=false;message="Ход отменён."}},modifier=Modifier.weight(1f)){Text("← Отменить")}
         }
+        Text("История: "+game.sanHistory().mapIndexed { i,m -> if(i%2==0) "${Math.floor(i/2.0).toInt()+1}. $m" else m }.joinToString(" "),fontSize=12.sp,color=Color.White)
         Text("FEN: "+position.toFen(),fontSize=11.sp,color=Color.LightGray)
     }
 }
