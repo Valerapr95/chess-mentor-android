@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -52,6 +53,9 @@ private fun TrainingBoard(position:BoardPosition, selectable:Boolean, onMove:(Ch
 
 @Composable
 fun OpeningLessonScreen() {
+    val context=LocalContext.current
+    val progress=remember(context){LessonProgress(context)}
+    var progressVersion by remember { mutableIntStateOf(0) }
     var chosen by remember { mutableStateOf<OpeningLesson?>(null) }
     var index by remember { mutableIntStateOf(0) }
     var practice by remember { mutableStateOf(false) }
@@ -59,9 +63,10 @@ fun OpeningLessonScreen() {
     var feedback by remember { mutableStateOf("") }
     if(chosen==null) {
         Text("Выбери дебют. Каждый ход сопровождается объяснением.",color=Color.White)
+        Text("Пройдено: ${progress.completedCount()} из ${OpeningLessons.all.size}",color=Color.LightGray)
         for(lesson in OpeningLessons.all) {
             OutlinedButton(onClick={chosen=lesson;index=0;practice=false;mistakes=0;feedback=""},modifier=Modifier.fillMaxWidth()) {
-                Text(lesson.title)
+                Text(lesson.title+(if(progress.completed(lesson.id))" ✓" else ""))
             }
         }
     } else {
@@ -93,8 +98,12 @@ fun OpeningLessonScreen() {
                 OutlinedButton(onClick={feedback="Правильный ход: "+step.uci}) { Text("Показать ответ") }
             }
         } else {
+            LaunchedEffect(lesson.id,practice,index) {
+                if(practice) {progress.record(lesson.id,mistakes);progressVersion++}
+            }
             TrainingBoard(game.position,false) {}
             Text("Вариант пройден. Ошибок: $mistakes",color=Color.White)
+            if(practice) Text("Лучший результат: ${progress.bestMistakes(lesson.id) ?: mistakes} ошибок",color=Color.LightGray)
             Button(onClick={index=0;practice=true;mistakes=0;feedback=""}) { Text("Тренировать ходы") }
         }
         if(feedback.isNotBlank())Text(feedback,color=Color.White)
