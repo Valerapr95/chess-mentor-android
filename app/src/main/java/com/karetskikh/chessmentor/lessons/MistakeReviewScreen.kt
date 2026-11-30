@@ -22,11 +22,18 @@ fun MistakeReviewScreen() {
     mistakes.forEach { mistake ->
         val lesson=OpeningLessons.byId(mistake.lessonId)
         val explanation=lesson?.steps?.getOrNull(mistake.stepIndex)?.explanation.orEmpty()
+        var showAnswer by remember(mistake){mutableStateOf(false)}
         Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF22222B))) {
             Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                 Text(lesson?.title ?: mistake.lessonId,color=Color.White)
                 Text("Ход ${mistake.stepIndex+1}: ты выбрал ${mistake.attemptedUci}, по варианту ${mistake.expectedUci}",color=Color.White)
-                Text(explanation,color=Color.LightGray)
+                if(showAnswer) {
+                    Text("Правильный ход: ${mistake.expectedUci}",color=Color.White)
+                    Text(explanation,color=Color.LightGray)
+                }
+                OutlinedButton(onClick={showAnswer=!showAnswer}) {
+                    Text(if(showAnswer)"Скрыть ответ" else "Показать объяснение")
+                }
                 OutlinedButton(onClick={progress.clearError(mistake);revision++}) { Text("Повторил, убрать ошибку") }
             }
         }
