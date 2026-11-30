@@ -2,7 +2,7 @@ package com.karetskikh.chessmentor.core
 
 /** Offline chess rules. Coordinates are algebraic, for example e2 and e4. */
 data class ChessMove(val from: String, val to: String, val promotion: Char? = null)
-data class MoveResult(val position: BoardPosition, val move: ChessMove, val check: Boolean, val mate: Boolean, val stalemate: Boolean)
+data class MoveResult(val position: BoardPosition, val move: ChessMove, val check: Boolean, val mate: Boolean, val stalemate: Boolean, val drawReason: String? = null)
 class ChessGame(initial: BoardPosition = BoardPosition.fromFen(BoardPosition.INITIAL_FEN)) {
     var position: BoardPosition = initial
         private set
@@ -69,7 +69,7 @@ class ChessGame(initial: BoardPosition = BoardPosition.fromFen(BoardPosition.INI
                     for(dx in listOf(-1,1)){
                         val t=at(b,x+dx,y+d)
                         if(t!=null&&!mine(t,side)&&t.uppercaseChar()!='K')add(a,x+dx,y+d,y+d==0||y+d==7)
-                        else if(x+dx in 0..7 && sq((y+d)*8+x+dx)==p.enPassant) add(a,x+dx,y+d)
+                        else if(x+dx in 0..7 && y+d in 0..7 && sq((y+d)*8+x+dx)==p.enPassant && at(b,x+dx,y)==(if(side=='w')'p' else 'P')) add(a,x+dx,y+d)
                     }
                 }
                 'N'->for((dx,dy) in listOf(1 to 2,2 to 1,-1 to 2,-2 to 1,1 to -2,2 to -1,-1 to -2,-2 to -1))add(a,x+dx,y+dy)
@@ -135,6 +135,34 @@ class ChessGame(initial: BoardPosition = BoardPosition.fromFen(BoardPosition.INI
             if(isPawn||target!=null||epCapture)0 else p.halfmoveClock+1,
             p.fullmoveNumber+(if(p.activeColor=='b')1 else 0))
     }
+    private fun repetitionKey(p:BoardPosition):String {
+        val ep=if(p.enPassant!="-" && legalMoves(p).any { m ->
+            m.to==p.enPassant && p.squares[idx(m.from)]?.uppercaseChar()=='P'
+        })p.enPassant else "-"
+        return p.squares.joinToString("") { it?.toString() ?: "." }+
+            "|"+p.activeColor+"|"+p.castling+"|"+ep
+    }
+    fun repetitionCount():Int {
+        val key=repetitionKey(position)
+        return (previous + position).count { repetitionKey(it)==key }
+    }
+    fun canClaimDraw():Boolean = repetitionCount()>=3 || position.halfmoveClock>=100
+    fun automaticDrawReason():String? {
+        if(repetitionCount()>=5)return "Пятикратное повторение позиции"
+        if(position.halfmoveClock>=150)return "Правило 75 ходов"
+        if(insufficientMaterial())return "Недостаточно материала"
+        return null
+    }
+    fun insufficientMaterial():Boolean {
+        val remaining=position.squares.mapIndexedNotNull { i,p -> if(p!=null&&p.uppercaseChar()!='K') i to p else null }
+        if(remaining.isEmpty())return true
+        if(remaining.any { it.second.uppercaseChar() in "PRQ" })return false
+        if(remaining.size==1)return true
+        if(remaining.all { it.second.uppercaseChar()=='B' }) {
+            return remaining.map { (i,_) -> (i/8+i%8)%2 }.distinct().size==1
+        }
+        return false
+    }
     fun legalMoves(p:BoardPosition=position):List<ChessMove> =
         pseudo(p).filter { m->!inCheck(apply(p,m),p.activeColor) }
     fun play(move:ChessMove):MoveResult {
@@ -143,7 +171,7 @@ class ChessGame(initial: BoardPosition = BoardPosition.fromFen(BoardPosition.INI
         position=apply(position,move)
         val check=inCheck()
         val hasMoves=legalMoves().isNotEmpty()
-        return MoveResult(position,move,check,check&&!hasMoves,!check&&!hasMoves)
+        return MoveResult(position,move,check,check&&!hasMoves,!check&&!hasMoves,if(hasMoves)automaticDrawReason() else if(!check)"Пат" else null)
     }
     fun undo():Boolean {
         if(previous.isEmpty())return false
