@@ -43,6 +43,7 @@ fun ChessBoardGame() {
     fun move(m:ChessMove){
         try{
             val result=game.play(m)
+            requestId++;thinking=false
             selected=null;pending=null;version++
             finished=result.mate||result.stalemate||result.drawReason!=null
             val next=if(result.position.activeColor=='w')"белых" else "чёрных"
@@ -115,7 +116,7 @@ fun ChessBoardGame() {
                             (row+file)%2==0 -> Color(0xFFE2DDD5)
                             else -> Color(0xFF89838B)
                         }
-                        Box(Modifier.weight(1f).aspectRatio(1f).background(bg).clickable(enabled=!finished) {
+                        Box(Modifier.weight(1f).aspectRatio(1f).background(bg).clickable(enabled=!finished && !thinking) {
                             if(piece!=null && (piece.isUpperCase()==(position.activeColor=='w')))selected=sq
                             else if(selected!=null){
                                 val options=legal.filter{it.from==selected&&it.to==sq}
