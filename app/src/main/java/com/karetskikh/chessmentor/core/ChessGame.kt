@@ -165,6 +165,35 @@ class ChessGame(initial: BoardPosition = BoardPosition.fromFen(BoardPosition.INI
     }
     fun legalMoves(p:BoardPosition=position):List<ChessMove> =
         pseudo(p).filter { m->!inCheck(apply(p,m),p.activeColor) }
+    fun sanHistory():List<String> = moveHistory.indices.map { i -> sanFor(previous[i],moveHistory[i]) }
+    private fun sanFor(p:BoardPosition,m:ChessMove):String {
+        val a=idx(m.from);val z=idx(m.to)
+        val piece=p.squares[a]?:error("Missing piece")
+        val type=piece.uppercaseChar()
+        val castling=type=='K' && kotlin.math.abs(a%8-z%8)==2
+        val next=apply(p,m)
+        val check=inCheck(next,next.activeColor)
+        val mate=check && legalMoves(next).isEmpty()
+        val suffix=if(mate)"#" else if(check)"+" else ""
+        if(castling)return (if(z%8==6)"O-O" else "O-O-O")+suffix
+        val capture=p.squares[z]!=null || (type=='P'&&a%8!=z%8)
+        val letter=if(type=='P')"" else type.toString()
+        val candidates=if(type=='P')emptyList() else legalMoves(p).filter {
+            it.to==m.to && it.from!=m.from && p.squares[idx(it.from)]?.uppercaseChar()==type
+        }
+        val ambiguity=if(candidates.isEmpty())"" else {
+            val sameFile=candidates.any { it.from[0]==m.from[0] }
+            val sameRank=candidates.any { it.from[1]==m.from[1] }
+            when {
+                !sameFile -> m.from[0].toString()
+                !sameRank -> m.from[1].toString()
+                else -> m.from
+            }
+        }
+        val origin=if(type=='P'&&capture)m.from[0].toString() else ambiguity
+        val promotion=if(m.promotion!=null)"="+m.promotion.uppercaseChar() else ""
+        return letter+origin+(if(capture)"x" else "")+m.to+promotion+suffix
+    }
     fun uciHistory():List<String> = moveHistory.map { it.from+it.to+(it.promotion?.toString()?:"") }
     private val moveHistory=mutableListOf<ChessMove>()
     fun play(move:ChessMove):MoveResult {
