@@ -104,8 +104,10 @@ fun OpeningLessonScreen(counterMode:Boolean=false) {
                     feedback="Верно! "+step.explanation
                     index++
                 } else {
-                    mistakes++
-                    progress.recordError(lesson.id,index,move.from+move.to+(move.promotion?.toString()?:""))
+                    if(practice) {
+                        mistakes++
+                        progress.recordError(lesson.id,index,move.from+move.to+(move.promotion?.toString()?:""))
+                    }
                     val free=ChessGame().also { g ->
                         lesson.steps.take(index).forEach { g.play(decode(it.uci)) }
                         g.play(move)
@@ -116,6 +118,7 @@ fun OpeningLessonScreen(counterMode:Boolean=false) {
                 }
             }
             if(!practice) {
+                Text("Передвинь фигуру на доске или нажми кнопку для показа следующего хода.",color=Color.LightGray)
                 Text("Следующий ход: ${step.uci}",color=Color.White)
                 Text(step.explanation,color=Color.White)
                 OutlinedButton(onClick={if(!speech.speak(step.explanation))feedback="Русский голос пока недоступен. Проверь настройки синтеза речи на устройстве."}) { Text("🔊 Прослушать объяснение") }
