@@ -61,6 +61,7 @@ fun OpeningLessonScreen(counterMode:Boolean=false) {
     var index by remember { mutableIntStateOf(0) }
     var practice by remember { mutableStateOf(false) }
     var mistakes by remember { mutableIntStateOf(0) }
+    var hintLevel by remember { mutableIntStateOf(0) }
     var feedback by remember { mutableStateOf("") }
     var variation by remember { mutableStateOf<ChessGame?>(null) }
     var variationPosition by remember { mutableStateOf<BoardPosition?>(null) }
@@ -68,7 +69,7 @@ fun OpeningLessonScreen(counterMode:Boolean=false) {
         Text(if(counterMode)"Выбери дебют соперника и потренируй ответы чёрными." else "Выбери дебют. Каждый ход сопровождается объяснением.",color=Color.White)
         Text("Пройдено: ${progress.completedCount()} из ${OpeningLessons.all.size}",color=Color.LightGray)
         for(lesson in OpeningLessons.all) {
-            OutlinedButton(onClick={chosen=lesson;index=0;practice=counterMode;mistakes=0;feedback="";variation=null;variationPosition=null},modifier=Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick={chosen=lesson;index=0;practice=counterMode;mistakes=0;hintLevel=0;feedback="";variation=null;variationPosition=null},modifier=Modifier.fillMaxWidth()) {
                 Text(lesson.title+(if(progress.completed(lesson.id))" ✓" else ""))
             }
         }
@@ -103,6 +104,7 @@ fun OpeningLessonScreen(counterMode:Boolean=false) {
                 if(move==decode(step.uci)) {
                     feedback="Верно! "+step.explanation
                     index++
+                    hintLevel=0
                 } else {
                     if(practice) {
                         mistakes++
@@ -117,17 +119,21 @@ fun OpeningLessonScreen(counterMode:Boolean=false) {
                     feedback="Это легальный ход, но он отличается от учебного варианта. Продолжай свободную партию или вернись к уроку."
                 }
             }
+            OutlinedButton(onClick={feedback="Почему? "+step.explanation}) { Text("Почему?") }
             if(!practice) {
                 Text("Передвинь фигуру на доске или нажми кнопку для показа следующего хода.",color=Color.LightGray)
                 Text("Следующий ход: ${step.uci}",color=Color.White)
                 Text(step.explanation,color=Color.White)
                 OutlinedButton(onClick={if(!speech.speak(step.explanation))feedback="Русский голос пока недоступен. Проверь настройки синтеза речи на устройстве."}) { Text("🔊 Прослушать объяснение") }
-                Button(onClick={index++;feedback=""}) { Text("Показать следующий ход") }
+                Button(onClick={index++;hintLevel=0;feedback=""}) { Text("Показать следующий ход") }
             } else {
                 Text("Сделай следующий ход на доске. Ошибок: $mistakes",color=Color.White)
-                OutlinedButton(onClick={feedback="Подсказка: "+step.explanation}) { Text("Подсказка") }
+                OutlinedButton(onClick={hintLevel=(hintLevel+1).coerceAtMost(3)}) { Text("Следующая подсказка") }
+                if(hintLevel>=1) Text("Подумай, какую идею преследует ход.",color=Color.LightGray)
+                if(hintLevel>=2) Text("Обрати внимание на фигуру на поле ${step.uci.substring(0,2)}.",color=Color.White)
+                if(hintLevel>=3) Text("Правильный ход: ${step.uci}. ${step.explanation}",color=Color.White)
                 OutlinedButton(onClick={if(!speech.speak(step.explanation))feedback="Русский голос пока недоступен. Проверь настройки синтеза речи на устройстве."}) { Text("🔊 Озвучить подсказку") }
-                OutlinedButton(onClick={feedback="Правильный ход: "+step.uci}) { Text("Показать ответ") }
+                OutlinedButton(onClick={hintLevel=3}) { Text("Показать ответ") }
             }
         } else {
             LaunchedEffect(lesson.id,practice,index) {
@@ -136,7 +142,7 @@ fun OpeningLessonScreen(counterMode:Boolean=false) {
             TrainingBoard(game.position,false) {}
             Text("Вариант пройден. Ошибок: $mistakes",color=Color.White)
             if(practice) Text("Лучший результат: ${progress.bestMistakes(lesson.id) ?: mistakes} ошибок",color=Color.LightGray)
-            Button(onClick={index=0;practice=true;mistakes=0;feedback="";variation=null;variationPosition=null}) { Text("Тренировать ходы") }
+            Button(onClick={index=0;practice=true;mistakes=0;hintLevel=0;feedback="";variation=null;variationPosition=null}) { Text("Тренировать ходы") }
         }
         if(feedback.isNotBlank())Text(feedback,color=Color.White)
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
