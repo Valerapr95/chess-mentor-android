@@ -5,6 +5,27 @@ import org.junit.Test
 
 class ChessGameTest {
     private fun game(fen:String)=ChessGame(BoardPosition.fromFen(fen))
+    @Test fun sanHistoryAndUndo() {
+        val g=ChessGame()
+        g.play(ChessMove("e2","e4"))
+        g.play(ChessMove("e7","e5"))
+        g.play(ChessMove("g1","f3"))
+        assertEquals(listOf("e4","e5","Nf3"),g.sanHistory())
+        assertEquals(listOf("e2e4","e7e5","g1f3"),g.uciHistory())
+        g.undo()
+        assertEquals(listOf("e4","e5"),g.sanHistory())
+    }
+    @Test fun sanCastlingAndCheckmate() {
+        val castle=game("4k3/8/8/8/8/8/8/4K2R w K - 0 1")
+        castle.play(ChessMove("e1","g1"))
+        assertEquals("O-O",castle.sanHistory().last())
+        val g=ChessGame()
+        g.play(ChessMove("f2","f3"))
+        g.play(ChessMove("e7","e5"))
+        g.play(ChessMove("g2","g4"))
+        g.play(ChessMove("d8","h4"))
+        assertEquals("Qh4#",g.sanHistory().last())
+    }
     @Test fun openingAndTurn() {
         val g=ChessGame()
         assertEquals(20,g.legalMoves().size)
