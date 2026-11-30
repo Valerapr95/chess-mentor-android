@@ -1,6 +1,10 @@
 package com.karetskikh.chessmentor
 
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import com.karetskikh.chessmentor.engine.AndroidStockfish
+import com.karetskikh.chessmentor.engine.UciProtocol
 import androidx.compose.ui.platform.LocalContext
 import com.karetskikh.chessmentor.core.PgnExporter
 import androidx.compose.foundation.background
@@ -27,6 +31,11 @@ fun ChessBoardGame() {
     var selected by remember { mutableStateOf<String?>(null) }
     var pending by remember { mutableStateOf<Pair<String,String>?>(null) }
     var finished by remember { mutableStateOf(false) }
+    var difficulty by remember { mutableStateOf(UciProtocol.Difficulty.BEGINNER) }
+    var thinking by remember { mutableStateOf(false) }
+    var engineMessage by remember { mutableStateOf("") }
+    var requestId by remember { mutableIntStateOf(0) }
+    DisposableEffect(Unit) { onDispose { requestId++ } }
     var message by remember { mutableStateOf("Белые ходят первыми. Нажми на фигуру, затем на подсвеченную клетку.") }
     val position=remember(version){game.position}
     val legal=remember(version){game.legalMoves()}
@@ -48,7 +57,52 @@ fun ChessBoardGame() {
     }
     Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
         Text("Игра вдвоём на одном телефоне",color=Color.White)
-        Text("Игра против Stockfish будет добавлена отдельно.",color=Color.LightGray,fontSize=13.sp)
+        if(AndroidStockfish.available(context)) {
+            Text("Stockfish доступен. Выбери сложность.",color=Color.LightGray,fontSize=13.sp)
+            Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                for(level in UciProtocol.Difficulty.entries) {
+                    OutlinedButton(onClick={difficulty=level},modifier=Modifier.weight(1f),contentPadding=PaddingValues(2.dp)) {
+                        Text(when(level) {
+                            UciProtocol.Difficulty.BEGINNER -> "Новичок"
+                            UciProtocol.Difficulty.INTERMEDIATE -> "Средний"
+                            UciProtocol.Difficulty.ADVANCED -> "Сильный"
+                        }+(if(level==difficulty)" ✓" else ""),fontSize=10.sp)
+                    }
+                }
+            }
+            Button(enabled=!thinking&&!finished,onClick={
+                val currentRequest=++requestId
+                val selectedDifficulty=difficulty
+                val snapshot=ChessGame(game.initialPosition).also { copy ->
+                    game.uciHistory().forEach { uci ->
+                        copy.play(UciProtocol.parseMove(uci)!!)
+                    }
+                }
+                thinking=true
+                engineMessage="Stockfish думает..."
+                Thread {
+                    val result=runCatching {
+                        AndroidStockfish.start(context).use { session ->
+                            session.initialize()
+                            session.configure(selectedDifficulty)
+                            session.bestMove(snapshot,selectedDifficulty)
+                        }
+                    }
+                    Handler(Looper.getMainLooper()).post {
+                        if(currentRequest==requestId) {
+                            thinking=false
+                            result.onSuccess { best ->
+                                if(best!=null && best in game.legalMoves()) {
+                                    move(best)
+                                    engineMessage=""
+                                } else engineMessage="Движок не вернул допустимый ход."
+                            }.onFailure { engineMessage="Ошибка Stockfish: ${it.message}" }
+                        }
+                    }
+                }.start()
+            }) { Text(if(thinking)"Компьютер думает..." else "Ход компьютера") }
+        } else Text("Stockfish ещё не включён в APK. Пока доступна игра вдвоём.",color=Color.LightGray,fontSize=13.sp)
+        if(engineMessage.isNotBlank())Text(engineMessage,color=Color.LightGray,fontSize=12.sp)
         Column(Modifier.fillMaxWidth()) {
             for(row in 0..7) {
                 Row(Modifier.fillMaxWidth()) {
@@ -94,8 +148,8 @@ fun ChessBoardGame() {
             }
         }
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-            Button(onClick={game.reset();version++;selected=null;pending=null;finished=false;message="Новая партия. Ход белых."},modifier=Modifier.weight(1f)){Text("Новая партия")}
-            OutlinedButton(onClick={if(game.undo()){version++;selected=null;pending=null;finished=false;message="Ход отменён."}},modifier=Modifier.weight(1f)){Text("← Отменить")}
+            Button(onClick={requestId++;thinking=false;engineMessage="";game.reset();version++;selected=null;pending=null;finished=false;message="Новая партия. Ход белых."},modifier=Modifier.weight(1f)){Text("Новая партия")}
+            OutlinedButton(onClick={if(game.undo()){requestId++;thinking=false;engineMessage="";version++;selected=null;pending=null;finished=false;message="Ход отменён."}},modifier=Modifier.weight(1f)){Text("← Отменить")}
         }
         OutlinedButton(onClick={
             val intent=Intent(Intent.ACTION_SEND).apply {
