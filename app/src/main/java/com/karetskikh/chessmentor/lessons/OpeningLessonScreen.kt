@@ -55,6 +55,8 @@ private fun TrainingBoard(position:BoardPosition, selectable:Boolean, onMove:(Ch
 fun OpeningLessonScreen() {
     val context=LocalContext.current
     val progress=remember(context){LessonProgress(context)}
+    val speech=remember(context){LessonSpeech(context)}
+    DisposableEffect(speech){onDispose{speech.close()}}
     var progressVersion by remember { mutableIntStateOf(0) }
     var chosen by remember { mutableStateOf<OpeningLesson?>(null) }
     var index by remember { mutableIntStateOf(0) }
@@ -91,10 +93,12 @@ fun OpeningLessonScreen() {
             if(!practice) {
                 Text("Следующий ход: ${step.uci}",color=Color.White)
                 Text(step.explanation,color=Color.White)
+                OutlinedButton(onClick={if(!speech.speak(step.explanation))feedback="Русский голос пока недоступен. Проверь настройки синтеза речи на устройстве."}) { Text("🔊 Прослушать объяснение") }
                 Button(onClick={index++;feedback=""}) { Text("Показать следующий ход") }
             } else {
                 Text("Сделай следующий ход на доске. Ошибок: $mistakes",color=Color.White)
                 OutlinedButton(onClick={feedback="Подсказка: "+step.explanation}) { Text("Подсказка") }
+                OutlinedButton(onClick={if(!speech.speak(step.explanation))feedback="Русский голос пока недоступен. Проверь настройки синтеза речи на устройстве."}) { Text("🔊 Озвучить подсказку") }
                 OutlinedButton(onClick={feedback="Правильный ход: "+step.uci}) { Text("Показать ответ") }
             }
         } else {
