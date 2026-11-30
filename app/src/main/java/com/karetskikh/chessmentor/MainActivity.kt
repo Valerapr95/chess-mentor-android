@@ -50,9 +50,9 @@ private fun ChessMentorApp() {
             if (page == "Главная") {
                 item {
                     Text("Учимся играть с пониманием", color = Color.White, fontSize = 21.sp)
-                    Text("Сначала создаём надёжные офлайн-правила и движок. Пока доступна демонстрация интерфейса, а не полноценная партия.", color = Color.LightGray)
+                    Text("Можно попробовать партию вдвоём. Игра с компьютером и учебные дебюты пока в разработке.", color = Color.LightGray)
                 }
-                item { SectionButton("Играть", "Демонстрация шахматной доски") { page = "Доска" } }
+                item { SectionButton("Играть", "Офлайн-партия вдвоём на одном телефоне") { page = "Доска" } }
                 item { SectionButton("Изучить дебют", "Итальянская, испанская, сицилианская: в разработке") { page = "Дебюты" } }
                 item { SectionButton("Противостоять дебюту", "Тренировка ответов: в разработке") { page = "Противодействие" } }
                 item { SectionButton("Мои ошибки", "Повторение ошибок: в разработке") { page = "Ошибки" } }
@@ -61,8 +61,8 @@ private fun ChessMentorApp() {
                 item { TextButton(onClick = { page = "Главная" }) { Text("← На главную") } }
                 item { Text(page, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold) }
                 if (page == "Доска") {
-                    item { ChessBoardPreview() }
-                    item { Text("Демонстрация начальной позиции. Перемещение фигур будет включено после реализации и тестирования всех правил шахмат.", color = Color.LightGray) }
+                    item { ChessBoardGame() }
+                    item { Text("Офлайн-партия для двух игроков. Полная проверка всех правил и ничьих ещё продолжается.", color = Color.LightGray) }
                 } else {
                     item {
                         Card(colors = CardDefaults.cardColors(containerColor = panel)) {
