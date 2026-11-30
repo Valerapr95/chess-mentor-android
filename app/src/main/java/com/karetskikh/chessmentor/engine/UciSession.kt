@@ -73,6 +73,14 @@ class UciSession(private val process: Process) : Closeable {
         if(!closed.get())runCatching{send("stop")}
     }
 
+    fun newGame(timeoutMs:Long=5000L) {
+        require(timeoutMs>0)
+        messages.clear()
+        send("ucinewgame")
+        send("isready")
+        awaitLine(timeoutMs){it.trim()=="readyok"}
+    }
+
     override fun close() {
         if(closed.compareAndSet(false,true)) {
             runCatching{writer.write("quit\n");writer.flush()}
