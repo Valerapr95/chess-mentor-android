@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Академия дебютов</title><style>
-*{box-sizing:border-box}body{margin:0;background:#101014;color:#f6f6f8;font:16px system-ui,Arial}header{padding:18px;background:#1b1b21;border-bottom:2px solid #d42c40}a{color:#ff6676;text-decoration:none}h1{font-size:24px;margin:8px 0}.wrap{padding:14px;max-width:550px;margin:auto}select,button{background:#292931;color:#fff;border:1px solid #555;border-radius:9px;padding:12px;font-size:15px}select{width:100%;margin:8px 0 12px}.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:3px solid #35353d}.sq{border:0;border-radius:0;padding:0;display:flex;align-items:center;justify-content:center;font-size:clamp(25px,9vw,48px);position:relative}.light{background:#ddd8d1}.dark{background:#88838a}.sel{background:#efbd57}.target:after{content:'';position:absolute;background:#b32247a6;border-radius:50%;width:22%;height:22%}.white{color:#fff;text-shadow:0 2px 3px #111,1px 0 2px #111}.black{color:#121216;text-shadow:0 1px 1px #eee}.row{display:flex;gap:8px;margin:12px 0}.row button{flex:1}.primary{background:#ba2539;border-color:#ba2539}.panel{background:#1c1c23;border:1px solid #363640;border-radius:12px;padding:14px;margin:12px 0;line-height:1.5}strong{color:#ff5a6c}small{color:#aaa}.good{color:#74d89c}.bad{color:#ff7d84}</style></head><body><header><a href="index.html">← К партии</a><h1>♟ Академия дебютов</h1><small>Уроки, практика и прогресс</small></header><main class="wrap"><label>Выбери дебют</label><select id="opening"></select><div class="row"><button id="learn" class="primary">Обучение</button><button id="practice">Практика</button></div><a href="trainer.html" style="display:block;text-align:center;background:#25252e;border:1px solid #d32c42;color:white;padding:13px;margin:10px 0;border-radius:10px;text-decoration:none;font-weight:700">🎯 Тренировка дебютов · случайные варианты</a><div class="board" id="board"></div><div class="panel"><strong id="title">Урок</strong><div id="info"></div><small id="moves"></small></div><div class="row"><button id="back">← Назад</button><button id="next" class="primary">Следующий ход →</button></div><div class="panel"><strong>Прогресс</strong><div id="progress"></div></div><small>Для загрузки шахматных правил при первом запуске нужен интернет. Уроки и прогресс хранятся на устройстве.</small></main><script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script><script>
+*{box-sizing:border-box}body{margin:0;background:#101014;color:#f6f6f8;font:16px system-ui,Arial}header{padding:18px;background:#1b1b21;border-bottom:2px solid #d42c40}a{color:#ff6676;text-decoration:none}h1{font-size:24px;margin:8px 0}.wrap{padding:14px;max-width:550px;margin:auto}select,button{background:#292931;color:#fff;border:1px solid #555;border-radius:9px;padding:12px;font-size:15px}select{width:100%;margin:8px 0 12px}.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:3px solid #35353d}.sq{border:0;border-radius:0;padding:0;display:flex;align-items:center;justify-content:center;font-size:clamp(25px,9vw,48px);position:relative}.light{background:#ddd8d1}.dark{background:#88838a}.sel{background:#efbd57}.target:after{content:'';position:absolute;background:#b32247a6;border-radius:50%;width:22%;height:22%}.white{color:#fff;text-shadow:0 2px 3px #111,1px 0 2px #111}.black{color:#121216;text-shadow:0 1px 1px #eee}.row{display:flex;gap:8px;margin:12px 0}.row button{flex:1}.primary{background:#ba2539;border-color:#ba2539}.panel{background:#1c1c23;border:1px solid #363640;border-radius:12px;padding:14px;margin:12px 0;line-height:1.5}strong{color:#ff5a6c}small{color:#aaa}.good{color:#74d89c}.bad{color:#ff7d84}.board{width:100%;max-width:100%;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));overflow:hidden}.sq{min-width:0;min-height:0;width:100%;height:100%;aspect-ratio:1;padding:0!important;line-height:1;overflow:hidden;touch-action:manipulation}.sq span{display:block;line-height:1;pointer-events:none}.sq.guide-from{box-shadow:inset 0 0 0 4px #f3c14f}.sq.guide-to{box-shadow:inset 0 0 0 4px #21c778}.board{min-height:0} </style></head><body><header><a href="index.html">← К партии</a><h1>♟ Академия дебютов</h1><small>Уроки, практика и прогресс</small></header><main class="wrap"><label>Выбери дебют</label><select id="opening"></select><div class="row"><button id="learn" class="primary">Обучение</button><button id="practice">Практика</button></div><a href="trainer.html" style="display:block;text-align:center;background:#25252e;border:1px solid #d32c42;color:white;padding:13px;margin:10px 0;border-radius:10px;text-decoration:none;font-weight:700">🎯 Тренировка дебютов · случайные варианты</a><div class="board" id="board"></div><div class="panel"><strong id="title">Урок</strong><div id="info"></div><small id="moves"></small></div><div class="row"><button id="back">← Назад</button><button id="next" class="primary">Следующий ход →</button><button id="guide">💡 Показать ход</button></div><div class="panel"><strong>Прогресс</strong><div id="progress"></div></div><small>Для загрузки шахматных правил при первом запуске нужен интернет. Уроки и прогресс хранятся на устройстве.</small></main><script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script><script>
 (function(){
 const data=[
 {name:'Итальянская партия',side:'w',moves:['e4','e5','Nf3','Nc6','Bc4','Bc5','c3','Nf6','d3'],notes:['Захватываем центр пешкой e4.','Чёрные тоже борются за центр.','Конь атакует пешку e5 и развивается.','Чёрные защищают пешку конём.','Слон нацеливается на слабое поле f7.','Чёрные развивают слона.','Готовим продвижение d4 и укрепляем центр.','Чёрные развивают второго коня.','Поддерживаем центр и открываем диагональ слону.']},
@@ -12,7 +12,7 @@ const data=[
 const icons={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
 const el=id=>document.getElementById(id),sel=el('opening');data.forEach((d,i)=>{const o=document.createElement('option');o.value=i;o.textContent=d.name+' ('+(d.side==='w'?'за белых':'за чёрных')+')';sel.appendChild(o)});
 if(typeof Chess==='undefined'){el('info').textContent='Подключи интернет для загрузки шахматных правил.';return}
-let game=new Chess(),index=0,mode='learn',selected=null;
+let game=new Chess(),index=0,mode='learn',selected=null,guide=null;
 function current(){return data[Number(sel.value)]}
 function render(){
  const d=current(),white=d.side==='w',board=el('board');board.innerHTML='';
@@ -21,7 +21,7 @@ function render(){
  const rank=white?8-r:r+1,file=white?c:7-c,square='abcdefgh'[file]+rank,p=game.get(square),b=document.createElement('button');
  b.className='sq '+((r+c)%2?'dark':'light')+(selected===square?' sel':'')+(targets.includes(square)?' target':'');
  if(p){const s=document.createElement('span');s.className=p.color==='w'?'white':'black';s.textContent=icons[p.color+p.type];b.appendChild(s)}
- b.onclick=()=>tap(square);board.appendChild(b)
+ if(guide&&guide.from===square)b.classList.add('guide-from');if(guide&&guide.to===square)b.classList.add('guide-to');b.onclick=()=>tap(square);board.appendChild(b)
  }
  el('title').textContent=d.name+' · '+(mode==='learn'?'Урок':'Практика');
  el('moves').textContent=game.history().join(' ');
@@ -32,19 +32,19 @@ function render(){
  else if(mode==='learn'){el('info').textContent='Ход '+(index+1)+' из '+d.moves.length+': '+d.notes[index]}
  else{el('info').textContent=game.turn()===d.side?'Твой ход: выбери фигуру и сыграй правильное продолжение.':'Ход соперника.'}
 }
-function reset(){game=new Chess();index=0;selected=null;if(mode==='practice')auto();render()}
+function reset(){game=new Chess();index=0;selected=null;guide=null;if(mode==='practice')auto();render()}
 function auto(){const d=current();while(index<d.moves.length&&game.turn()!==d.side){const m=game.move(d.moves[index]);if(!m)break;index++}}
 function tap(s){if(mode!=='practice'||index>=current().moves.length||game.turn()!==current().side)return;
  const p=game.get(s);if(selected){
  const moves=game.moves({square:selected,verbose:true}),m=moves.find(x=>x.to===s);
  if(m){const expected=current().moves[index];const played=game.move({from:selected,to:s,promotion:'q'});selected=null;
  if(played.san!==expected){game.undo();el('info').innerHTML='<span class="bad">Это допустимый ход, но не ход изучаемого варианта. Попробуй ещё.</span>';renderBoardOnly();return}
- index++;auto();render();return}
+ index++;guide=null;auto();render();return}
  }selected=p&&p.color===current().side?s:null;render()}
 function renderBoardOnly(){const message=el('info').innerHTML;render();el('info').innerHTML=message}
 el('learn').onclick=()=>{mode='learn';reset()};el('practice').onclick=()=>{mode='practice';reset()};
-el('next').onclick=()=>{if(mode!=='learn'||index>=current().moves.length)return;game.move(current().moves[index]);index++;render()};
-el('back').onclick=()=>{if(mode==='practice'){reset();return}if(index>0){game.undo();index--;render()}};
-sel.onchange=reset;reset();
+el('next').onclick=()=>{if(mode!=='learn'||index>=current().moves.length)return;game.move(current().moves[index]);index++;guide=null;render()};
+el('back').onclick=()=>{if(mode==='practice'){reset();return}if(index>0){game.undo();index--;guide=null;render()}};
+el('guide').onclick=()=>{if(index>=current().moves.length)return;const clone=new Chess(game.fen());const m=clone.move(current().moves[index]);if(!m)return;guide={from:m.from,to:m.to};render();el('info').textContent='Подсказка: '+(m.piece==='p'?'пешка':m.piece==='n'?'конь':m.piece==='b'?'слон':m.piece==='r'?'ладья':m.piece==='q'?'ферзь':'король')+' с '+m.from+' на '+m.to+'. '+current().notes[index];};sel.onchange=reset;reset();
 })();
 </script></body></html>
