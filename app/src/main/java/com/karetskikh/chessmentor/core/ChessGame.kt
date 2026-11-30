@@ -157,7 +157,7 @@ class ChessGame(initial: BoardPosition = BoardPosition.fromFen(BoardPosition.INI
         val remaining=position.squares.mapIndexedNotNull { i,p -> if(p!=null&&p.uppercaseChar()!='K') i to p else null }
         if(remaining.isEmpty())return true
         if(remaining.any { it.second.uppercaseChar() in "PRQ" })return false
-        if(remaining.size==1)return true
+        if(remaining.size==1)return remaining.single().second.uppercaseChar() in "BN"
         if(remaining.all { it.second.uppercaseChar()=='B' }) {
             return remaining.map { (i,_) -> (i/8+i%8)%2 }.distinct().size==1
         }
@@ -165,9 +165,12 @@ class ChessGame(initial: BoardPosition = BoardPosition.fromFen(BoardPosition.INI
     }
     fun legalMoves(p:BoardPosition=position):List<ChessMove> =
         pseudo(p).filter { m->!inCheck(apply(p,m),p.activeColor) }
+    fun uciHistory():List<String> = moveHistory.map { it.from+it.to+(it.promotion?.toString()?:"") }
+    private val moveHistory=mutableListOf<ChessMove>()
     fun play(move:ChessMove):MoveResult {
         require(move in legalMoves()){"Illegal move: $move"}
         previous.add(position)
+        moveHistory.add(move)
         position=apply(position,move)
         val check=inCheck()
         val hasMoves=legalMoves().isNotEmpty()
@@ -176,7 +179,8 @@ class ChessGame(initial: BoardPosition = BoardPosition.fromFen(BoardPosition.INI
     fun undo():Boolean {
         if(previous.isEmpty())return false
         position=previous.removeAt(previous.lastIndex)
+        moveHistory.removeAt(moveHistory.lastIndex)
         return true
     }
-    fun reset(){position=BoardPosition.fromFen(BoardPosition.INITIAL_FEN);previous.clear()}
+    fun reset(){position=BoardPosition.fromFen(BoardPosition.INITIAL_FEN);previous.clear();moveHistory.clear()}
 }
