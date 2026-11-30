@@ -44,7 +44,7 @@ fun ChessBoardGame() {
     var engineMessage by remember { mutableStateOf("") }
     var requestId by remember { mutableIntStateOf(0) }
     DisposableEffect(Unit) { onDispose { requestId++ } }
-    var message by remember { mutableStateOf("Белые ходят первыми. Нажми на фигуру, затем на подсвеченную клетку.") }
+    var message by remember { mutableStateOf(if(game.uciHistory().isEmpty()) "Белые ходят первыми. Нажми на фигуру, затем на подсвеченную клетку." else "Партия восстановлена. Ход "+if(game.position.activeColor=='w')"белых." else "чёрных.") }
     val position=remember(version){game.position}
     val legal=remember(version){game.legalMoves()}
     val targets=legal.filter{it.from==selected}.map{it.to}.toSet()
