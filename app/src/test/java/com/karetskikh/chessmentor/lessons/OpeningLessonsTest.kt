@@ -19,6 +19,13 @@ class OpeningLessonsTest {
             for(exercise in exercises) {
                 assertEquals(lesson.steps[exercise.afterPly].uci,exercise.expectedUci)
                 assertTrue(exercise.explanation.isNotBlank())
+                val game=com.karetskikh.chessmentor.core.ChessGame()
+                lesson.steps.take(exercise.afterPly).forEach { step ->
+                    val u=step.uci
+                    game.play(com.karetskikh.chessmentor.core.ChessMove(u.substring(0,2),u.substring(2,4),u.getOrNull(4)))
+                }
+                val u=exercise.expectedUci
+                assertTrue(game.legalMoves().contains(com.karetskikh.chessmentor.core.ChessMove(u.substring(0,2),u.substring(2,4),u.getOrNull(4))))
             }
         }
     }
