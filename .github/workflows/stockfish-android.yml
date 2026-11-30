@@ -43,7 +43,12 @@ jobs:
           set -euo pipefail
           mkdir -p app/src/main/jniLibs/arm64-v8a
           cp stockfish-artifacts/arm64-v8a/libstockfish.so app/src/main/jniLibs/arm64-v8a/
-          gradle :app:testDebugUnitTest :app:assembleDebug --no-daemon
+          gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          unzip -l "$APK" | grep -F 'lib/arm64-v8a/libstockfish.so'
+          unzip -p "$APK" lib/arm64-v8a/libstockfish.so | sha256sum
+          echo "APK contains Stockfish; device execution still requires Android smoke test."
           mkdir -p stockfish-artifacts/apk
           cp app/build/outputs/apk/debug/app-debug.apk stockfish-artifacts/apk/ChessMentor-Stockfish-arm64-debug.apk
           sha256sum stockfish-artifacts/apk/*.apk >> stockfish-artifacts/SHA256SUMS
