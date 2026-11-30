@@ -12,7 +12,7 @@ object UciProtocol {
         return ChessMove(value.substring(0,2),value.substring(2,4),value.getOrNull(4))
     }
     fun positionCommand(game:ChessGame):String {
-        val first=game.history.firstOrNull()?.toFen() ?: game.position.toFen()
+        val first=game.initialPosition.toFen()
         val prefix=if(first==BoardPosition.INITIAL_FEN) "position startpos" else "position fen $first"
         val moves=game.uciHistory()
         return prefix+if(moves.isEmpty())"" else " moves "+moves.joinToString(" ")
