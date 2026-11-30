@@ -91,5 +91,7 @@ object OpeningLessons {
         lesson.steps.indices.filter { it>=2 }.take(5).map { index ->
             OpeningExercise(lesson.id,index,lesson.steps[index].uci,lesson.steps[index].explanation)
         }
+    fun blackReplyExercises(lesson:OpeningLesson):List<OpeningExercise> =
+        exercises(lesson).filter { it.afterPly%2==1 }
     fun byId(id:String)=all.firstOrNull{it.id==id}
 }
