@@ -17,6 +17,16 @@ object UciProtocol {
         val moves=game.uciHistory()
         return prefix+if(moves.isEmpty())"" else " moves "+moves.joinToString(" ")
     }
+    enum class Difficulty(val skill:Int,val moveTimeMs:Int) {
+        BEGINNER(0,250),
+        INTERMEDIATE(8,650),
+        ADVANCED(18,1500)
+    }
+    fun difficultyCommands(level:Difficulty):List<String> = listOf(
+        "setoption name Threads value 1",
+        "setoption name Hash value 16",
+        "setoption name Skill Level value ${level.skill}"
+    )
     fun searchCommands(game:ChessGame,moveTimeMs:Int=1000):List<String> {
         require(moveTimeMs in 50..60000) { "Move time must be between 50 and 60000 ms" }
         return listOf(positionCommand(game),"go movetime $moveTimeMs")
