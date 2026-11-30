@@ -16,6 +16,7 @@ data class OpeningLesson(val id: String, val title: String, val summary: String,
         return true
     }
 }
+data class OpeningExercise(val lessonId:String,val afterPly:Int,val expectedUci:String,val explanation:String)
 object OpeningLessons {
     val all=listOf(
         OpeningLesson("italian_a","Итальянская партия: спокойное развитие",
@@ -85,5 +86,10 @@ object OpeningLessons {
                 LessonStep("c5d4","Чёрные разменивают пешки и открывают линию c.")
             ))
     )
+    /** Five legal next-move exercises for every opening branch. */
+    fun exercises(lesson:OpeningLesson):List<OpeningExercise> =
+        lesson.steps.indices.filter { it>=2 }.take(5).map { index ->
+            OpeningExercise(lesson.id,index,lesson.steps[index].uci,lesson.steps[index].explanation)
+        }
     fun byId(id:String)=all.firstOrNull{it.id==id}
 }
