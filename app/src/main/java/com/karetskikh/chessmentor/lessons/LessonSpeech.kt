@@ -6,14 +6,14 @@ import java.util.Locale
 
 /** Optional on-device TTS. Availability depends on installed voice data. */
 class LessonSpeech(context:Context) {
-    private var ready=false
-    private var closed=false
+    @Volatile private var ready=false
+    @Volatile private var closed=false
     private var engine:TextToSpeech?=null
     init {
         engine=TextToSpeech(context.applicationContext) { status ->
             if(!closed && status==TextToSpeech.SUCCESS) {
                 val result=engine?.setLanguage(Locale("ru","RU"))
-                ready=result!=TextToSpeech.LANG_MISSING_DATA && result!=TextToSpeech.LANG_NOT_SUPPORTED
+                ready=result!=null && result>=TextToSpeech.LANG_AVAILABLE
             }
         }
     }
