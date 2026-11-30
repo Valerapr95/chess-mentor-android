@@ -55,7 +55,7 @@ private fun ChessMentorApp() {
                 }
                 item { SectionButton("Играть", "Офлайн-партия вдвоём на одном телефоне") { page = "Доска" } }
                 item { SectionButton("Изучить дебют", "6 вариантов с объяснениями каждого хода") { page = "Дебюты" } }
-                item { SectionButton("Противостоять дебюту", "Тренировка ответов: в разработке") { page = "Противодействие" } }
+                item { SectionButton("Противостоять дебюту", "Тренировка ответов чёрными против дебютных линий") { page = "Противодействие" } }
                 item { SectionButton("Мои ошибки", "Повторение ошибок: в разработке") { page = "Ошибки" } }
                 item { SectionButton("Настройки", "Темы, звук, уровень: в разработке") { page = "Настройки" } }
             } else {
@@ -66,6 +66,8 @@ private fun ChessMentorApp() {
                     item { Text("Офлайн-партия для двух игроков. Полная проверка всех правил и ничьих ещё продолжается.", color = Color.LightGray) }
                 } else if (page == "Дебюты") {
                     item { OpeningLessonScreen() }
+                } else if (page == "Противодействие") {
+                    item { OpeningLessonScreen(counterMode=true) }
                 } else {
                     item {
                         Card(colors = CardDefaults.cardColors(containerColor = panel)) {
