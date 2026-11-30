@@ -52,6 +52,42 @@ class ChessGameTest {
         g.play(ChessMove("a7","a8",'n'))
         assertEquals('N',g.position.pieceAt(0,7))
     }
+    @Test fun threefoldRepetitionCanBeClaimed() {
+        val g=ChessGame()
+        repeat(2) {
+            g.play(ChessMove("g1","f3"))
+            g.play(ChessMove("g8","f6"))
+            g.play(ChessMove("f3","g1"))
+            g.play(ChessMove("f6","g8"))
+        }
+        assertEquals(3,g.repetitionCount())
+        assertTrue(g.canClaimDraw())
+    }
+    @Test fun fivefoldRepetitionIsAutomatic() {
+        val g=ChessGame()
+        repeat(4) {
+            g.play(ChessMove("g1","f3"))
+            g.play(ChessMove("g8","f6"))
+            g.play(ChessMove("f3","g1"))
+            g.play(ChessMove("f6","g8"))
+        }
+        assertEquals("Пятикратное повторение позиции",g.automaticDrawReason())
+    }
+    @Test fun fiftyAndSeventyFiveMoveRules() {
+        val g=game("4k3/8/8/8/8/8/8/4K2R w - - 100 51")
+        assertTrue(g.canClaimDraw())
+        val g75=game("4k3/8/8/8/8/8/8/4K2R w - - 150 76")
+        assertEquals("Правило 75 ходов",g75.automaticDrawReason())
+    }
+    @Test fun insufficientMaterial() {
+        assertTrue(game("4k3/8/8/8/8/8/8/4K3 w - - 0 1").insufficientMaterial())
+        assertTrue(game("4k3/8/8/8/8/8/8/3NK3 w - - 0 1").insufficientMaterial())
+        assertFalse(game("4k3/8/8/8/8/8/8/3RK3 w - - 0 1").insufficientMaterial())
+    }
+    @Test fun rejectFakeEnPassantCapture() {
+        val g=game("4k3/8/8/4P3/8/8/8/4K3 w - d6 0 1")
+        assertFalse(g.legalMoves().contains(ChessMove("e5","d6")))
+    }
     @Test fun stalemate() {
         val g=game("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1")
         assertTrue(g.legalMoves().isEmpty())
