@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
@@ -123,7 +125,17 @@ fun ChessBoardGame() {
                             (actualRow+actualFile)%2==0 -> Color(0xFFF0D9B5)
                             else -> Color(0xFFB58863)
                         }
-                        Box(Modifier.weight(1f).aspectRatio(1f).background(bg).clickable(enabled=!finished && !thinking) {
+                        val pieceName=when(piece?.uppercaseChar()) {
+                            'K' -> "король"
+                            'Q' -> "ферзь"
+                            'R' -> "ладья"
+                            'B' -> "слон"
+                            'N' -> "конь"
+                            'P' -> "пешка"
+                            else -> "пустая клетка"
+                        }
+                        val squareDescription=if(piece==null) "$sq, $pieceName" else "$sq, "+(if(piece.isUpperCase())"белая " else "чёрная ")+pieceName
+                        Box(Modifier.weight(1f).aspectRatio(1f).background(bg).semantics { contentDescription=squareDescription }.clickable(enabled=!finished && !thinking) {
                             if(piece!=null && (piece.isUpperCase()==(position.activeColor=='w')))selected=sq
                             else if(selected!=null){
                                 val options=legal.filter{it.from==selected&&it.to==sq}
