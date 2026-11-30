@@ -3,8 +3,8 @@ package com.karetskikh.chessmentor.core
 /** Offline chess rules. Coordinates are algebraic, for example e2 and e4. */
 data class ChessMove(val from: String, val to: String, val promotion: Char? = null)
 data class MoveResult(val position: BoardPosition, val move: ChessMove, val check: Boolean, val mate: Boolean, val stalemate: Boolean, val drawReason: String? = null)
-class ChessGame(initial: BoardPosition = BoardPosition.fromFen(BoardPosition.INITIAL_FEN)) {
-    var position: BoardPosition = initial
+class ChessGame(val initialPosition: BoardPosition = BoardPosition.fromFen(BoardPosition.INITIAL_FEN)) {
+    var position: BoardPosition = initialPosition
         private set
     private val previous = mutableListOf<BoardPosition>()
     val history: List<BoardPosition> get() = previous.toList()
@@ -211,5 +211,5 @@ class ChessGame(initial: BoardPosition = BoardPosition.fromFen(BoardPosition.INI
         moveHistory.removeAt(moveHistory.lastIndex)
         return true
     }
-    fun reset(){position=BoardPosition.fromFen(BoardPosition.INITIAL_FEN);previous.clear();moveHistory.clear()}
+    fun reset(){position=initialPosition;previous.clear();moveHistory.clear()}
 }
